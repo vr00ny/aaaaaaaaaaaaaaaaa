@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>AR Web App</title>
+  <!-- A-Frame -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <!-- MindAR - последняя стабильная версия -->
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.6/dist/mindar-image-aframe.prod.js"></script>
+
+  <!-- Скрипт для запроса камеры и отладки -->
+  <script>
+    // Простой запрос разрешения на камеру при загрузке страницы
+    window.addEventListener('load', function() {
+      const requestCamera = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          console.log("✅ Камера доступна");
+          // Остановим поток, чтобы не использовать его заранее
+          if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+          }
+        } catch (err) {
+          console.error("❌ Ошибка доступа к камере:", err);
+          alert("Не удалось получить доступ к камере. Пожалуйста, разрешите доступ.");
+        }
+      };
+
+      // Запускаем запрос
+      requestCamera();
+
+      // Добавляем отладочное сообщение
+      const debugDiv = document.createElement('div');
+      debugDiv.id = 'debug-info';
+      debugDiv.style.position = 'absolute';
+      debugDiv.style.top = '10px';
+      debugDiv.style.left = '10px';
+      debugDiv.style.background = 'rgba(0,0,0,0.7)';
+      debugDiv.style.color = 'white';
+      debugDiv.style.padding = '5px';
+      debugDiv.style.fontSize = '12px';
+      debugDiv.style.zIndex = '999';
+      debugDiv.innerHTML = 'Загрузка...';
+      document.body.appendChild(debugDiv);
+
+      // Логируем события MindAR
+      setTimeout(() => {
+        const scene = document.querySelector('a-scene');
+        if (scene) {
+          scene.addEventListener('mindar-image-start', () => {
+            debugDiv.innerHTML = 'MindAR запущен!';
+            console.log('MindAR запущен!');
+          });
+
+          scene.addEventListener('mindar-image-targetfound', () => {
+            debugDiv.innerHTML = '🎯 Цель найдена!';
+            console.log('🎯 Цель найдена!');
+          });
+
+          scene.addEventListener('mindar-image-targetlost', () => {
+            debugDiv.innerHTML = '❌ Цель потеряна.';
+            console.log('❌ Цель потеряна.');
+          });
+        }
+      }, 1000);
+    });
+  </script>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+    }
+    #overlay {
+      position: absolute;
+      top: 20px;
+      width: 100%;
+      text-align: center;
+      color: white;
+      font-family: sans-serif;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px black;
+      z-index: 99;
+      pointer-events: none;
+    }
+    #debug-info {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      padding: 5px;
+      font-size: 12px;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    1 палец — вращение<br />
+    2 пальца — масштаб
+  </div>
+  <a-scene
+    mindar-image="imageTargetSrc: targets.mind;"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+    renderer="colorManagement: true">
+    <a-assets>
+      <a-asset-item id="model" src="model.glb"></a-asset-item>
+    </a-assets>
+    <a-camera look-controls="enabled: false"></a-camera>
+    <a-entity mindar-image-target="targetIndex: 0">
+      <a-gltf-model
+        src="#model"
+        position="0 -0.25 0"
+        scale="0.05 0.05 0.05">
+      </a-gltf-model>
+    </a-entity>
+  </a-scene>
+</body>
+</html>
